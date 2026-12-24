@@ -12,7 +12,7 @@
 :root{--bg:#12101a;--card:#1c1926;--line:#342f45;--txt:#f1eef8;--mut:#a49db8;--acc:#ffb547;--ok:#4fd1a5}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,sans-serif}
-main{max-width:460px;margin:0 auto;padding:16px 16px 90px}
+main{max-width:460px;margin:0 auto;padding:16px 16px 170px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 h1,h2{margin:0 0 8px}h1{font-size:22px}h2{font-size:15px;color:var(--acc);text-transform:uppercase;letter-spacing:.08em}
 p{margin:6px 0}.mut{color:var(--mut);font-size:14px}
@@ -25,14 +25,14 @@ button{cursor:pointer}button.go{background:var(--acc);color:#1b1200;border:0;fon
 .q{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:8px}
 .q.done{border-color:var(--ok);color:var(--ok)}.q span{flex:1}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
-nav button{flex:1;border:0;background:none;border-radius:0;color:var(--mut);padding:14px 4px}nav button.on{color:var(--acc);font-weight:700}
+nav button{flex:1;min-width:0;font-size:14px;border:0;background:none;border-radius:0;color:var(--mut);padding:14px 4px}nav button.on{color:var(--acc);font-weight:700}
 #msg{position:fixed;top:12px;left:16px;right:16px;max-width:430px;margin:auto;background:var(--acc);color:#1b1200;border-radius:12px;padding:12px;font-weight:700;text-align:center;display:none;z-index:2}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#050816;--card:#0a1330;--line:#24407a;--txt:#e6f1ff;--mut:#93a9d6;--acc:#4cc9ff;--vio:#8b6cff;--ok:#4dffc3}
 body{background:radial-gradient(circle at 50% -10%,#1b2f7a 0,#0a1030 35%,var(--bg) 70%) fixed;font-family:Rajdhani,system-ui,sans-serif;font-size:17px;font-weight:500}
-.card{background:linear-gradient(160deg,#0f1d47ee,#080e26ee);border:1px solid var(--acc);border-radius:4px;box-shadow:0 0 14px #4cc9ff55,inset 0 0 22px #4cc9ff18;position:relative;animation:in .35s ease-out}
+.card{background:linear-gradient(160deg,#0f1d47ee,#080e26ee);border:1px solid var(--acc);border-radius:4px;box-shadow:0 0 14px #4cc9ff55,inset 0 0 22px #4cc9ff18;position:relative}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 h1,h2{text-shadow:0 0 10px var(--acc)}h2{color:#fff;border-bottom:1px solid var(--line);padding-bottom:6px;letter-spacing:.14em}
 .rank{border-color:var(--vio);color:#fff;border-radius:4px;transform:rotate(45deg);width:48px;height:48px;margin:6px 8px;box-shadow:0 0 16px var(--vio),inset 0 0 12px var(--vio)}.rank b{transform:rotate(-45deg)}
@@ -49,6 +49,9 @@ nav{background:#070d24;border-top:1px solid var(--acc);box-shadow:0 0 16px #4cc9
 <div id="msg" role="status"></div>
 <main id="app"></main>
 <div id="up" role="dialog" aria-modal="true" aria-labelledby="upt"><div class="card"><h2>Système</h2><strong id="upt"></strong><p id="upp"></p><button class="go" data-a="close">Continuer</button></div></div>
+<div id="player" hidden style="position:fixed;left:0;right:0;bottom:57px;background:#0a1330;border-top:1px solid #24407a;padding:6px 10px">
+<div id="titre" style="font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div>
+<div style="display:flex;gap:6px;align-items:center"><button data-z="prev" aria-label="Précédent">⏮</button><audio id="son" controls style="flex:1;min-width:0;height:40px"></audio><button data-z="next" aria-label="Suivant">⏭</button></div></div>
 <nav id="nav" hidden></nav>
 <script>
 const KEY='ascension-v1';
@@ -61,7 +64,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
 const day=()=>S.days[ago(0)]||(S.days[ago(0)]={done:{},acts:[],rest:false,test:0});
 let tm;function toast(t){const m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(()=>m.style.display='none',3500)}
-const migrate=()=>{if(S){S.run??=0;S.muscu??=0;S.mes??=[]}};migrate();
+const migrate=()=>{if(S){S.debut??=ago(0);S.run??=0;S.muscu??=0;S.mes??=[]}};migrate();
 
 /* paliers de course : [minutes de trot, minutes de marche, répétitions] */
 const PAL=[[1,2,7],[2,2,5],[3,2,4],[5,2,3],[8,2,2],[12,2,1],[20,0,1]];
@@ -89,7 +92,11 @@ const oldQuest=d=>['pompes','squats','gainage','cardio'].every(k=>d.done[k]);
 const actXP=d=>Math.min(80,d.acts.reduce((a,x)=>a+x.xp,0));
 const dayXP=d=>Object.keys(d.done).length*20+(oldQuest(d)?40:0)+actXP(d)+(d.test||0)+(d.run?50:0)+(d.muscu?50:0)+(d.run&&d.muscu?20:0)+(d.mes?15:0);
 const all=()=>Object.values(S.days);
-const total=()=>all().reduce((a,d)=>a+dayXP(d),0);
+/* séances prévues non faites, depuis l'activation des pénalités */
+function manquees(){const l=[];for(let i=1;i<400;i++){const x=new Date();x.setDate(x.getDate()-i);const k=iso(x);if(!S.debut||k<S.debut)break;if(!PLAN[x.getDay()])continue;const d=S.days[k]||{};
+ for(const t of['run','muscu'])if(!d[t]&&!d['solde_'+t])l.push({k,t,i})}return l}
+const perdu=()=>manquees().filter(m=>m.i>7).length*15;
+const total=()=>Math.max(0,all().reduce((a,d)=>a+dayXP(d)+(d.ratt?25:0),0)-perdu());
 function level(x){let l=1,n=100;while(x>=n){x-=n;l++;n=100+(l-1)*25}return{l,x,n}}
 const rank=l=>l>=50?'S':l>=35?'A':l>=25?'B':l>=15?'C':l>=7?'D':'E';
 const week=()=>{const n=(new Date().getDay()+6)%7;return[...Array(n+1)].map((_,i)=>S.days[ago(i)]).filter(Boolean)};
@@ -113,7 +120,11 @@ function render(){
  if(tab==='jour'){
   const prevu=PLAN[wd];
   h+=`<div class="card"><p class="mut">Avant de reprendre, fais valider ce programme par un professionnel de santé. Douleur vive, gonflement ou articulation qui se bloque : arrête et consulte.</p></div>`;
-  if(!prevu&&!d.run&&!d.muscu)h+=`<div class="card"><h2>Jour de repos 🌙</h2><p>Le corps progresse en récupérant. Une petite marche tranquille est possible.</p><button data-a="force" style="width:100%">Faire quand même la séance (jour décalé)</button></div>`;
+  const dues=manquees().filter(m=>m.i<=7).reverse(),nom={run:'Course',muscu:'Renfo'},fr=k=>k.split('-').reverse().slice(0,2).join('/');
+  if(d.ratt)h+=`<div class="card"><h2>Quête de pénalité</h2><p style="color:var(--ok)"><b>✔ Rattrapage accompli (+25 XP)</b></p></div>`;
+  else if(dues.length){const m=dues[0],ok=!prevu&&week().filter(x=>x.ratt).length<2;
+   h+=`<div class="card" style="border-color:#ff5c7a;box-shadow:0 0 14px #ff5c7a66"><h2>⚠ Quête de pénalité</h2><p><b>${nom[m.t]} du ${fr(m.k)}</b> non fait${dues.length>1?` · ${dues.length} séances en attente`:''}</p><p class="mut">Une seule par jour de repos, 2 par semaine au maximum, sans doubler la séance. Après 7 jours : −15 XP.</p>${ok?`<p>${m.t==='run'?'Course : 5 min de marche, puis ton palier actuel ('+PAL[stage()][2]+' × '+PAL[stage()][0]+' min de trot), puis marche jusqu\'à 30 min.':'Renfo : la séance A ou B au choix, 2 séries.'}</p><button class="go" data-ratt="${m.k}|${m.t}">Rattrapage fait (+25 XP)</button>`:`<p class="mut">${prevu?'À faire un jour de repos.':'Limite de la semaine atteinte : repose-toi.'}</p>`}<button data-excuse="${m.k}|${m.t}" style="width:100%;margin-top:8px">Excusé (maladie, douleur, imprévu)</button></div>`}
+  if(!prevu&&!d.run&&!d.muscu&&!d.ratt)h+=`<div class="card"><h2>Jour de repos 🌙</h2><p>Le corps progresse en récupérant. Une petite marche tranquille est possible.</p><button data-a="force" style="width:100%">Faire quand même la séance (jour décalé)</button></div>`;
   if(prevu||d.run||d.muscu||S.force===ago(0)){
    const p=PAL[d.pal??stage()];
    h+=`<div class="card"><h2>Quête du matin · course 30 min</h2><p>5 min de marche, puis <b>${p[2]} × (${p[0]} min de trot très lent${p[1]?' + '+p[1]+' min de marche':''})</b>, puis marche jusqu'à 30 min.</p><p class="mut">Palier ${(d.pal??stage())+1}/${PAL.length} : ${Math.min(8,runsAt())}/8 séances sans douleur avant le suivant. Sol plat et souple, tu dois pouvoir parler. En cas de gêne : vélo ou marche à la place.</p>${buttons('run',d)}</div>`;
@@ -137,10 +148,59 @@ function render(){
   h+=`<div class="card"><h2>Statistiques</h2>${Object.entries(st).map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div><div class="bar"><i style="width:${v/m*100}%"></i></div>`).join('')}<p class="mut">Rangs : E, D (niv. 7), C (15), B (25), A (35), S (50).</p></div>
   <div class="card"><h2>Mon évolution</h2><p class="mut">Une fois par semaine, le matin. Le tour de taille (au niveau du nombril) montre souvent mieux les progrès que la balance. +15 XP.</p><form id="mes"><label for="poids">Poids (kg)</label><input id="poids" type="number" step="0.1" min="30" max="300" inputmode="decimal" required><label for="taille">Tour de taille (cm)</label><input id="taille" type="number" step="0.5" min="40" max="250" inputmode="decimal"><button class="go">Noter</button></form>${S.mes.slice(-8).reverse().map(x=>`<div class="row" style="margin-top:6px"><span>${esc(x.d.split('-').reverse().join('/'))}</span><b>${+x.p} kg${x.t?' · '+(+x.t)+' cm':''}</b></div>`).join('')}</div>`}
  if(tab==='plus')h+=`<div class="card"><h2>Sauvegarde</h2><p class="mut">Ta progression reste dans ce navigateur. Copie ce code de temps en temps et garde-le dans tes notes.</p><textarea id="code" rows="3" aria-label="Code de sauvegarde" placeholder="Code de sauvegarde"></textarea><button class="go" data-a="copy">Copier ma sauvegarde</button><button data-a="load" style="width:100%;margin-top:8px">Restaurer le code collé</button></div>`;
- app.innerHTML=h;
- nav.innerHTML=[['jour','Aujourd\'hui'],['sport','Défis'],['stats','Profil'],['plus','Plus']].map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');
+ if(tab==='outils')h+=outils();
+ if(tab==='musique')h+=musique();
+ app.innerHTML=h;tick();
+ nav.innerHTML=[['jour','Jour'],['sport','Défis'],['outils','Outils'],['musique','Musique'],['stats','Profil'],['plus','Plus']].map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');
 }
 
+/* minuteur : suite de phases [nom, secondes] ; 0 seconde = chronomètre */
+let T=null,reps=0,audio,lock;
+const mmss=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+function bip(n){try{for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.3;o.frequency.value=880;g.gain.value=.4;o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.18)}}catch(e){}try{navigator.vibrate?.(Array(n).fill(250).flatMap(v=>[v,100]))}catch(e){}}
+async function veille(on){try{if(on)lock=await navigator.wakeLock?.request('screen');else{await lock?.release();lock=null}}catch(e){}}
+function lancer(nom,ph){try{audio??=new AudioContext();audio.resume()}catch(e){}T={nom,ph,i:0,acc:0,t0:Date.now()};veille(true);bip(1);render()}
+const ecoule=()=>T.acc+(T.t0?(Date.now()-T.t0)/1000:0);
+function tick(){if(!T)return;let e=ecoule(),changed=0;
+ while(!T.fini&&T.ph[T.i][1]&&e>=T.ph[T.i][1]){e-=T.ph[T.i][1];changed=1;if(T.i<T.ph.length-1){T.i++;T.acc=e;T.t0=T.t0&&Date.now()}else{T.fini=1;T.t0=0;veille(false)}}
+ if(changed)bip(T.fini?3:2);
+ const a=document.getElementById('tps'),b=document.getElementById('phase');if(!a)return;const[n,d]=T.ph[T.i];
+ a.textContent=T.fini?'✔':mmss(d?Math.ceil(d-e):e);b.textContent=T.fini?T.nom+' : terminé !':T.nom+' · '+n+(T.ph.length>1?' ('+(T.i+1)+'/'+T.ph.length+')':'')}
+setInterval(tick,250);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T?.t0)veille(true)});
+function course(){const[tr,m,n]=PAL[stage()],ph=[['Échauffement, marche',300]];for(let i=0;i<n;i++){ph.push(['Trot lent',tr*60]);if(m)ph.push(['Marche',m*60])}const reste=1800-ph.reduce((a,p)=>a+p[1],0);if(reste>0)ph.push(['Retour au calme, marche',reste]);return ph}
+function outils(){const eau=S.days[ago(0)]?.eau||0,btn=(a,t)=>`<button data-o="${a}" style="flex:1">${t}</button>`;
+ return (T?`<div class="card" style="text-align:center"><p id="phase" role="status"></p><div id="tps" style="font-size:64px;font-weight:700;color:var(--acc)"></div><div class="row">${T.fini?'':btn('pause',T.t0?'Pause':'Reprendre')}${btn('stop','Arrêter')}</div></div>`:'')+
+ `<div class="card"><h2>Course guidée</h2><p class="mut">Palier ${stage()+1} : des bips annoncent quand trotter et quand marcher. Monte le son et garde l'application à l'écran.</p><button class="go" data-o="course">Démarrer les 30 min</button></div>
+ <div class="card"><h2>Repos entre séries</h2><div class="row">${btn('r45','45 s')}${btn('r60','60 s')}${btn('r90','90 s')}</div></div>
+ <div class="card"><h2>Gainage et suspension</h2><p class="mut">Cinq secondes pour te placer, puis le chrono tourne.</p><button class="go" data-o="chrono">Lancer le chrono</button></div>
+ <div class="card"><h2>Compteur de répétitions</h2><button class="go" data-o="rep" style="font-size:34px;min-height:90px">${reps}</button><button data-o="raz" style="width:100%;margin-top:8px">Remettre à zéro</button></div>
+ <div class="card"><h2>Eau</h2><p><b>${eau}</b> verre(s) aujourd'hui</p><div class="row">${btn('eau-','−')}${btn('eau+','+ 1 verre')}</div></div>`}
+function outil(o){
+ if(o==='course')lancer('Course',course());
+ else if(o[0]==='r'&&+o.slice(1))lancer('Repos',[['souffle',+o.slice(1)]]);
+ else if(o==='chrono')lancer('Chrono',[['mise en place',5],['tiens bon',0]]);
+ else if(o==='pause'){if(T.t0){T.acc=ecoule();T.t0=0;veille(false)}else{T.t0=Date.now();veille(true)}render()}
+ else if(o==='stop'){T=null;veille(false);render()}
+ else if(o==='rep'){reps++;render()}else if(o==='raz'){reps=0;render()}
+ else{const d=day();d.eau=Math.max(0,(d.eau||0)+(o==='eau+'?1:-1));save();render()}
+ if(['course','chrono','r45','r60','r90'].includes(o))scrollTo(0,0)}
+/* musique : fichiers de l'utilisateur, gardés sur l'appareil */
+let pistes=[],cour=null,url;const son=document.getElementById('son');
+const base=new Promise((ok,ko)=>{try{const r=indexedDB.open('ascension-musique',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});
+const tx=async(mode,fn)=>{const db=await base;return new Promise((ok,ko)=>{const t=db.transaction('p',mode),r=fn(t.objectStore('p'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})};
+async function charger(){try{pistes=await tx('readonly',o=>o.getAll());if(tab==='musique')render()}catch(e){}}
+function jouer(id){const p=pistes.find(x=>x.id===id);if(!p)return;URL.revokeObjectURL(url);url=URL.createObjectURL(p.blob);cour=id;son.src=url;son.play().catch(()=>toast('Touche ▶ pour lancer'));
+ document.getElementById('titre').textContent='♪ '+p.nom;document.getElementById('player').hidden=false;
+ if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:p.nom});navigator.mediaSession.setActionHandler('nexttrack',()=>saut(1));navigator.mediaSession.setActionHandler('previoustrack',()=>saut(-1))}
+ if(tab==='musique')render()}
+function saut(n){if(!pistes.length)return;const i=pistes.findIndex(x=>x.id===cour);jouer(pistes[(i+n+pistes.length)%pistes.length].id)}
+son.addEventListener('ended',()=>saut(1));
+function musique(){return `<div class="card"><h2>Ma musique</h2><p class="mut">Ajoute des fichiers audio (MP3…) présents sur ton téléphone. Ils restent sur cet appareil. Supprimer ici ne touche pas à tes fichiers d'origine.</p><label for="zic">Ajouter des morceaux</label><input id="zic" type="file" accept="audio/*" multiple></div>
+ <div class="card">${pistes.length?pistes.map(p=>`<div class="row" style="margin-top:8px"><button data-z="${p.id}" style="flex:1;min-width:0;text-align:left;overflow-wrap:anywhere">${p.id===cour?'♪':'▶'} ${esc(p.nom)}</button><button data-zx="${p.id}" aria-label="Supprimer ${esc(p.nom)}">✕</button></div>`).join(''):'<p class="mut">Aucun morceau pour le moment.</p>'}</div>`}
+document.addEventListener('change',async e=>{if(e.target.id!=='zic')return;const fs=[...e.target.files];try{for(const f of fs)await tx('readwrite',o=>o.add({nom:f.name.replace(/\.[^.]+$/,''),blob:f}));toast(fs.length+' morceau(x) ajouté(s)')}catch(err){toast('Ajout impossible : espace insuffisant ?')}charger()});
+async function retirer(id){try{await tx('readwrite',o=>o.delete(id))}catch(e){return}if(id===cour){son.pause();son.removeAttribute('src');cour=null;document.getElementById('player').hidden=true}charger()}
+charger();
 function validate(k,v){change(()=>{const d=day();d[k]=v;
  if(k==='run'){d.pal=stage();d.avant=S.run;if(v==='mal')S.run=Math.max(0,stage()-1);else if(runsAt()>=8&&S.run<PAL.length-1)S.run++}
  else d.seance=(all().filter(x=>x.muscu&&x!==d).length%2)?'B':'A'});
@@ -156,6 +216,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(a.a==='close')document.getElementById('up').style.display='none';
  if(a.run){S.run=Math.max(0,Math.min(PAL.length-1,stage()+ +a.run));save();render();toast('Course : palier '+(S.run+1))}
  if(a.ser){S.series=Math.max(2,Math.min(4,(S.series||3)+ +a.ser));save();render();toast('Renfo : '+S.series+' séries')}
+ if(a.ratt||a.excuse){const[k,t]=(a.ratt||a.excuse).split('|');change(()=>{(S.days[k]??={done:{},acts:[],rest:false,test:0})['solde_'+t]=1;if(a.ratt)day().ratt=t})}
+ if(a.o)outil(a.o);
+ if(a.z){a.z==='next'?saut(1):a.z==='prev'?saut(-1):jouer(+a.z)}
+ if(a.zx)retirer(+a.zx);
  if(a.ok)validate(a.ok,'ok');
  if(a.mal)validate(a.mal,'mal');
  if(a.undo)change(()=>{const d=day();if(a.undo==='run'){S.run=d.avant??S.run;delete d.pal}else delete d.seance;delete d[a.undo]});
