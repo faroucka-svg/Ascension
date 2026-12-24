@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050816">
+<link rel="icon" href="icon-192.png">
+<title>Ascension</title>
+<meta name="claude:search" content="Application de motivation sportive en français, façon jeu de rôle. On y valide des quêtes quotidiennes et des activités réelles pour gagner de l'XP, monter de niveau et de rang et développer ses statistiques. Interface sombre pensée pour téléphone.">
+<style>
+:root{--bg:#12101a;--card:#1c1926;--line:#342f45;--txt:#f1eef8;--mut:#a49db8;--acc:#ffb547;--ok:#4fd1a5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:16px 16px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h1,h2{margin:0 0 8px}h1{font-size:22px}h2{font-size:15px;color:var(--acc);text-transform:uppercase;letter-spacing:.08em}
+p{margin:6px 0}.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.rank{width:58px;height:58px;border:2px solid var(--acc);border-radius:12px;display:grid;place-items:center;font-size:30px;font-weight:800;color:var(--acc);flex:none}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--acc)}
+button,input,select,textarea{font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+input,select,textarea{width:100%}label{display:block;font-size:14px;color:var(--mut);margin-top:10px}
+button{cursor:pointer}button.go{background:var(--acc);color:#1b1200;border:0;font-weight:700;width:100%;margin-top:12px}
+.q{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:8px}
+.q.done{border-color:var(--ok);color:var(--ok)}.q span{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;background:none;border-radius:0;color:var(--mut);padding:14px 4px}nav button.on{color:var(--acc);font-weight:700}
+#msg{position:fixed;top:12px;left:16px;right:16px;max-width:430px;margin:auto;background:var(--acc);color:#1b1200;border-radius:12px;padding:12px;font-weight:700;text-align:center;display:none;z-index:2}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050816;--card:#0a1330;--line:#24407a;--txt:#e6f1ff;--mut:#93a9d6;--acc:#4cc9ff;--vio:#8b6cff;--ok:#4dffc3}
+body{background:radial-gradient(circle at 50% -10%,#1b2f7a 0,#0a1030 35%,var(--bg) 70%) fixed;font-family:Rajdhani,system-ui,sans-serif;font-size:17px;font-weight:500}
+.card{background:linear-gradient(160deg,#0f1d47ee,#080e26ee);border:1px solid var(--acc);border-radius:4px;box-shadow:0 0 14px #4cc9ff55,inset 0 0 22px #4cc9ff18;position:relative;animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1,h2{text-shadow:0 0 10px var(--acc)}h2{color:#fff;border-bottom:1px solid var(--line);padding-bottom:6px;letter-spacing:.14em}
+.rank{border-color:var(--vio);color:#fff;border-radius:4px;transform:rotate(45deg);width:48px;height:48px;margin:6px 8px;box-shadow:0 0 16px var(--vio),inset 0 0 12px var(--vio)}.rank b{transform:rotate(-45deg)}
+.bar{height:10px;border-radius:0}.bar i{background:linear-gradient(90deg,var(--vio),var(--acc));box-shadow:0 0 10px var(--acc)}
+button,input,select,textarea{border-radius:4px}
+button.go{background:linear-gradient(90deg,#3d7bff,var(--vio));color:#fff;box-shadow:0 0 14px #5b7cff99;letter-spacing:.04em}
+nav{background:#070d24;border-top:1px solid var(--acc);box-shadow:0 0 16px #4cc9ff55}nav button.on{text-shadow:0 0 10px var(--acc)}
+#msg{background:#0d1b46;color:#fff;border:1px solid var(--acc);box-shadow:0 0 24px var(--acc);border-radius:4px}
+#up{position:fixed;inset:0;background:#02040ee6;display:none;place-items:center;z-index:3;padding:24px;text-align:center}
+#up .card{width:100%;max-width:340px;padding:26px}#up strong{display:block;font-size:44px;color:var(--acc);text-shadow:0 0 22px var(--acc)}
+</style>
+</head>
+<body>
+<div id="msg" role="status"></div>
+<main id="app"></main>
+<div id="up" role="dialog" aria-modal="true" aria-labelledby="upt"><div class="card"><h2>Système</h2><strong id="upt"></strong><p id="upp"></p><button class="go" data-a="close">Continuer</button></div></div>
+<nav id="nav" hidden></nav>
+<script>
+const KEY='ascension-v1';
+let S=null,tab='jour';
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const app=document.getElementById('app'),nav=document.getElementById('nav');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sauvegarde impossible sur ce navigateur')}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+const day=()=>S.days[ago(0)]||(S.days[ago(0)]={done:{},acts:[],rest:false,test:0});
+let tm;function toast(t){const m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(()=>m.style.display='none',3500)}
+const migrate=()=>{if(S){S.run??=0;S.muscu??=0;S.mes??=[]}};migrate();
+
+/* paliers de course : [minutes de trot, minutes de marche, répétitions] */
+const PAL=[[1,2,7],[2,2,5],[3,2,4],[5,2,3],[8,2,2],[12,2,1],[20,0,1]];
+const SEANCES={A:['Haut du corps et gainage',[
+ ['Pompes mains sur le banc ou les barres (bien calés)','3 × 6 à 12'],
+ ['Appui bras tendus aux barres parallèles, pieds au sol pour t\'aider','3 × 10 à 20 s'],
+ ['Suspension à la barre de traction, pieds qui touchent le sol','3 × 10 à 30 s'],
+ ['Dead bug (sur le dos, bas du dos plaqué au sol)','3 × 6 par côté'],
+ ['Planche sur les genoux','3 × 15 à 30 s']]],
+ B:['Bas du corps et dos',[
+ ['Pont fessier au sol','3 × 10 à 15'],
+ ['Se lever d\'une chaise haute, sans douleur','3 × 8 à 12'],
+ ['Traction aidée, pieds au sol (tire sans te cambrer)','3 × 5 à 8'],
+ ['Bird dog (à quatre pattes, sur un tapis)','3 × 6 par côté'],
+ ['Planche latérale sur les genoux','3 × 10 à 20 s par côté']]]};
+const PLAN={1:1,3:1,5:1,0:1}; /* lundi, mercredi, vendredi, dimanche */
+
+const TYPES={marche:['Marche',.7],velo:['Vélo',1],natation:['Natation',1.2],rando:['Randonnée avec dénivelé',1.2],renfo:['Renfo en plus (sans saut)',1.1],mobilite:['Étirements, mobilité',.6]};
+const bonusCount=()=>week().reduce((a,d)=>a+d.acts.filter(x=>x.xp>0).length,0);
+function judge(t,min,effort,mal){if(mal)return{xp:0,r:'—',txt:'Douleur signalée : aucun bonus. Le Système ne récompense pas la douleur. Repose la zone.'};
+ if(bonusCount()>=3)return{xp:0,r:'—',txt:'Activité notée. Les 3 défis récompensés de la semaine sont déjà pris : la récupération compte aussi.'};
+ const xp=Math.min(80,Math.round(Math.min(min,60)*TYPES[t][1]*[0,.7,1,1.4][effort]));
+ const r=xp>=65?'A':xp>=50?'B':xp>=35?'C':xp>=20?'D':'E';return{xp,r,txt:'Défi validé, rang '+r+' : +'+xp+' XP'}}
+const oldQuest=d=>['pompes','squats','gainage','cardio'].every(k=>d.done[k]);
+const actXP=d=>Math.min(80,d.acts.reduce((a,x)=>a+x.xp,0));
+const dayXP=d=>Object.keys(d.done).length*20+(oldQuest(d)?40:0)+actXP(d)+(d.test||0)+(d.run?50:0)+(d.muscu?50:0)+(d.run&&d.muscu?20:0)+(d.mes?15:0);
+const all=()=>Object.values(S.days);
+const total=()=>all().reduce((a,d)=>a+dayXP(d),0);
+function level(x){let l=1,n=100;while(x>=n){x-=n;l++;n=100+(l-1)*25}return{l,x,n}}
+const rank=l=>l>=50?'S':l>=35?'A':l>=25?'B':l>=15?'C':l>=7?'D':'E';
+const week=()=>{const n=(new Date().getDay()+6)%7;return[...Array(n+1)].map((_,i)=>S.days[ago(i)]).filter(Boolean)};
+const count=k=>week().filter(d=>d[k]).length;
+const stage=()=>Math.max(0,Math.min(PAL.length-1,S.run));
+const runsAt=()=>all().filter(d=>d.run==='ok'&&d.pal===stage()).length;
+
+function change(fn){const a=level(total()).l;fn();save();render();const b=level(total()).l;
+ if(b>a){document.getElementById('upt').textContent=rank(b)!==rank(a)?'RANG '+rank(b):'NIVEAU '+b;document.getElementById('upp').textContent=rank(b)!==rank(a)?'Nouveau rang débloqué. Niveau '+b+'.':'Tes efforts réels t\'ont rendu plus fort.';document.getElementById('up').style.display='grid'}}
+
+function head(){const L=level(total());return `<div class="card"><div class="row"><div class="rank" aria-label="Rang"><b>${rank(L.l)}</b></div>
+<div style="flex:1"><h1>${esc(S.nom)}</h1><div>Niveau ${L.l} · cette semaine : 🏃 ${count('run')}/4 · 💪 ${count('muscu')}/4</div>
+<div class="bar"><i style="width:${L.x/L.n*100}%"></i></div><div class="mut">${L.x} / ${L.n} XP</div></div></div></div>`}
+
+function buttons(k,d){return d[k]?`<p style="color:var(--ok)"><b>✔ Séance validée${d[k]==='mal'?' (douleur signalée)':''}</b></p><button data-undo="${k}" style="width:100%">Annuler</button>`
+ :`<button class="go" data-ok="${k}">Fait, sans douleur (+50 XP)</button><button data-mal="${k}" style="width:100%;margin-top:8px">J'ai eu mal (+50 XP, ${k==='run'?'on allège':'à noter'})</button>`}
+
+function render(){
+ if(!S){nav.hidden=true;app.innerHTML=`<div class="card"><h2>Système</h2><h1>Ascension</h1><p>Tu as été choisi. Chaque effort réel te fait monter en niveau.</p><form id="start"><label for="nom">Ton pseudo</label><input id="nom" maxlength="20" required><button class="go">Commencer</button></form></div>`;return}
+ nav.hidden=false;const d=S.days[ago(0)]||{done:{},acts:[]},wd=new Date().getDay();let h=head();
+ if(tab==='jour'){
+  const prevu=PLAN[wd];
+  h+=`<div class="card"><p class="mut">Avant de reprendre, fais valider ce programme par un professionnel de santé. Douleur vive, gonflement ou articulation qui se bloque : arrête et consulte.</p></div>`;
+  if(!prevu&&!d.run&&!d.muscu)h+=`<div class="card"><h2>Jour de repos 🌙</h2><p>Le corps progresse en récupérant. Une petite marche tranquille est possible.</p><button data-a="force" style="width:100%">Faire quand même la séance (jour décalé)</button></div>`;
+  if(prevu||d.run||d.muscu||S.force===ago(0)){
+   const p=PAL[d.pal??stage()];
+   h+=`<div class="card"><h2>Quête du matin · course 30 min</h2><p>5 min de marche, puis <b>${p[2]} × (${p[0]} min de trot très lent${p[1]?' + '+p[1]+' min de marche':''})</b>, puis marche jusqu'à 30 min.</p><p class="mut">Palier ${(d.pal??stage())+1}/${PAL.length} : ${Math.min(8,runsAt())}/8 séances sans douleur avant le suivant. Sol plat et souple, tu dois pouvoir parler. En cas de gêne : vélo ou marche à la place.</p>${buttons('run',d)}</div>`;
+   const key=d.seance||((all().filter(x=>x.muscu).length%2)?'B':'A'),[t,l]=SEANCES[key];
+   h+=`<div class="card"><h2>Quête du soir · renfo 20 min (séance ${key})</h2><p><b>${t}</b></p>${Object.keys(S.days).sort().reverse().map(k=>S.days[k]).find(x=>x.muscu)?.muscu==='mal'?'<p style="color:var(--acc)">Douleur signalée à la dernière séance : 2 séries seulement et saute l\'exercice qui a fait mal.</p>':''}<p class="mut">3 min d'échauffement, repos 45 à 60 s. Commence par le bas de la fourchette.</p>${l.map(e=>`<div class="row" style="border-top:1px solid var(--line);padding:8px 0"><span>${e[0]}</span><b style="text-align:right;flex:none;max-width:35%">${e[1].replace(/^3 ×/,(S.series||3)+' ×')}</b></div>`).join('')}${buttons('muscu',d)}</div>`}
+  h+=`<div class="card"><h2>Intensité</h2><p class="mut">Course : palier ${stage()+1}/${PAL.length}. Monte d'un cran seulement si le palier actuel te paraît facile et sans douleur.</p><div class="row"><button data-run="-1" style="flex:1">Course −</button><button data-run="1" style="flex:1">Course +</button></div><p class="mut">Renfo : ${S.series||3} séries par exercice.</p><div class="row"><button data-ser="-1" style="flex:1">Série −</button><button data-ser="1" style="flex:1">Série +</button></div></div>`;
+  h+=`<div class="card"><h2>À éviter pour l'instant</h2><p class="mut">Corde à sauter et sauts, relevés de buste sur le banc à abdos, relevés de jambes à la barre, squats profonds. À réintroduire seulement avec l'accord d'un professionnel.</p></div>`}
+ if(tab==='sport'){
+  const reste=Math.max(0,3-bonusCount());
+  h+=`<div class="card"><h2>Défi bonus</h2><p class="mut">Décris une activité en plus de tes quêtes. Le Système juge sa difficulté et attribue un rang et de l'XP. ${reste} défi(s) récompensé(s) restant(s) cette semaine, 80 XP maximum par jour.</p><form id="act">
+  <label for="at">Activité</label><select id="at">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select>
+  <label for="am">Durée (minutes)</label><input id="am" type="number" min="10" max="180" inputmode="numeric" required>
+  <label for="ae">Effort ressenti</label><select id="ae"><option value="1">Facile : je parle sans problème</option><option value="2">Moyen : je souffle un peu</option><option value="3">Dur : phrases courtes seulement</option></select>
+  <label for="ap">Une douleur pendant l'activité ?</label><select id="ap"><option value="0">Non</option><option value="1">Oui</option></select>
+  <button class="go">Soumettre au Système</button></form>
+  ${d.acts.map((a,i)=>`<div class="row" style="margin-top:8px"><span>${a.r?'['+esc(a.r)+'] ':''}${esc(a.nom)} · ${a.min} min · +${a.xp} XP</span><button data-del="${i}" aria-label="Supprimer">✕</button></div>`).join('')}</div>`}
+ if(tab==='stats'){
+  const n=k=>all().filter(x=>x[k]).length;
+  const st={Endurance:10+n('run'),Force:10+n('muscu'),Vitalité:10+Math.floor(all().reduce((a,x)=>a+x.acts.length,0)/2),Discipline:10+all().filter(x=>x.run&&x.muscu).length};
+  const m=Math.max(30,...Object.values(st));
+  h+=`<div class="card"><h2>Statistiques</h2>${Object.entries(st).map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div><div class="bar"><i style="width:${v/m*100}%"></i></div>`).join('')}<p class="mut">Rangs : E, D (niv. 7), C (15), B (25), A (35), S (50).</p></div>
+  <div class="card"><h2>Mon évolution</h2><p class="mut">Une fois par semaine, le matin. Le tour de taille (au niveau du nombril) montre souvent mieux les progrès que la balance. +15 XP.</p><form id="mes"><label for="poids">Poids (kg)</label><input id="poids" type="number" step="0.1" min="30" max="300" inputmode="decimal" required><label for="taille">Tour de taille (cm)</label><input id="taille" type="number" step="0.5" min="40" max="250" inputmode="decimal"><button class="go">Noter</button></form>${S.mes.slice(-8).reverse().map(x=>`<div class="row" style="margin-top:6px"><span>${esc(x.d.split('-').reverse().join('/'))}</span><b>${+x.p} kg${x.t?' · '+(+x.t)+' cm':''}</b></div>`).join('')}</div>`}
+ if(tab==='plus')h+=`<div class="card"><h2>Sauvegarde</h2><p class="mut">Ta progression reste dans ce navigateur. Copie ce code de temps en temps et garde-le dans tes notes.</p><textarea id="code" rows="3" aria-label="Code de sauvegarde" placeholder="Code de sauvegarde"></textarea><button class="go" data-a="copy">Copier ma sauvegarde</button><button data-a="load" style="width:100%;margin-top:8px">Restaurer le code collé</button></div>`;
+ app.innerHTML=h;
+ nav.innerHTML=[['jour','Aujourd\'hui'],['sport','Défis'],['stats','Profil'],['plus','Plus']].map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');
+}
+
+function validate(k,v){change(()=>{const d=day();d[k]=v;
+ if(k==='run'){d.pal=stage();d.avant=S.run;if(v==='mal')S.run=Math.max(0,stage()-1);else if(runsAt()>=8&&S.run<PAL.length-1)S.run++}
+ else d.seance=(all().filter(x=>x.muscu&&x!==d).length%2)?'B':'A'});
+ if(v==='mal')toast('Noté. Repose la zone, et consulte si la douleur persiste.')}
+
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,$=id=>f.querySelector('#'+id);
+ if(f.id==='start'){S={nom:$('nom').value.trim()||'Aventurier',days:{}};migrate();save();render()}
+ if(f.id==='act'){const t=$('at').value,min=Math.min(180,Math.max(10,+$('am').value)),v=judge(t,min,+$('ae').value,$('ap').value==='1');change(()=>day().acts.push({nom:TYPES[t][0],min,xp:v.xp,r:v.r}));toast(v.txt)}
+ if(f.id==='mes'){change(()=>{const x={d:ago(0),p:+$('poids').value,t:+$('taille').value||0};S.mes=S.mes.filter(m=>m.d!==x.d).concat(x);if(!week().some(w=>w.mes))day().mes=1});toast('Mesure notée')}
+});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+ if(a.tab){tab=a.tab;render();scrollTo(0,0)}
+ if(a.a==='close')document.getElementById('up').style.display='none';
+ if(a.run){S.run=Math.max(0,Math.min(PAL.length-1,stage()+ +a.run));save();render();toast('Course : palier '+(S.run+1))}
+ if(a.ser){S.series=Math.max(2,Math.min(4,(S.series||3)+ +a.ser));save();render();toast('Renfo : '+S.series+' séries')}
+ if(a.ok)validate(a.ok,'ok');
+ if(a.mal)validate(a.mal,'mal');
+ if(a.undo)change(()=>{const d=day();if(a.undo==='run'){S.run=d.avant??S.run;delete d.pal}else delete d.seance;delete d[a.undo]});
+ if(a.del!==undefined)change(()=>day().acts.splice(+a.del,1));
+ if(a.a==='force'){S.force=ago(0);save();render()}
+ if(a.a==='copy'){const t=document.getElementById('code');t.value=JSON.stringify(S);t.select();navigator.clipboard?.writeText(t.value).then(()=>toast('Sauvegarde copiée'),()=>toast('Copie le texte sélectionné'))}
+ if(a.a==='load'){try{const n=JSON.parse(document.getElementById('code').value);
+   if(typeof n.nom!=='string')throw 0;
+   for(const d of Object.values(n.days)){if(!d.done||!d.acts.every(x=>Number.isFinite(x.min)&&Number.isFinite(x.xp)))throw 0}
+   S=n;migrate();save();render();toast('Progression restaurée')}catch(err){toast('Code non valide')}}
+});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
