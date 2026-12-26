@@ -102,6 +102,17 @@ details.menu>.card{margin-top:8px}
 .tuiles img{width:58px;height:47px;object-fit:contain}.tuiles button.on{border-color:var(--acc);box-shadow:0 0 14px var(--vio),inset 0 0 16px #5cc8ff44}
 #panneau{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}#panneau .stats img{width:34px;height:34px}
 </style>
+<style>
+.hero{grid-template-rows:auto 1fr;align-content:start}
+.hero .entete{grid-column:1/3;grid-row:1;min-width:0;padding:14px 14px 0;text-align:center;position:relative;z-index:2}
+.hero .nom{grid-row:2}.hero .perso,.hero>svg{grid-row:2}
+.hero .entete .filet{display:block;width:80%;margin:6px auto 0;height:2px;background:linear-gradient(90deg,transparent,var(--vio),var(--acc),transparent)}
+.pseudo{display:block;white-space:nowrap;overflow:hidden;line-height:1.25;width:100%;word-break:normal;overflow-wrap:normal}
+.hero .entete .pseudo{font-size:44px;text-shadow:0 0 14px var(--vio),0 0 30px #5cc8ff66}
+.card.id>div{flex:1;min-width:0}
+.mont h2{white-space:nowrap;text-align:center}
+.hero .titre{display:block;white-space:nowrap;font-size:min(16px,4.3vw)}
+</style>
 </head>
 <body>
 <div id="msg" role="status"></div>
@@ -192,9 +203,9 @@ function boss(){const b=BOSS[Math.floor((Date.parse(ago(0))/864e5+3)/7)%BOSS.len
 function inventaire(){const n=k=>all().filter(x=>x[k]).length,r=ri(),s=serie();const T_=[['🗡️','Première quête',n('run')+n('muscu')>0],['👟','10 courses',n('run')>=10],['🌪️','50 courses',n('run')>=50],['💪','10 renfos',n('muscu')>=10],['🏋️','50 renfos',n('muscu')>=50],['🔥','Série de 7',s>=7],['🌋','Série de 30',s>=30],['🏰','10 donjons',n('raid')>=10],['👹','Premier donjon',n('raid')>=1],['📏','4 mesures',S.mes.length>=4],['💎','Rang C',r>=2],['👑','Rang S',r>=5]];
  return `<div class="card"><h2>Inventaire · ${T_.filter(t=>t[2]).length}/${T_.length}</h2><div class="trophees">${T_.map(([i,t,ok],j)=>`<div class="${ok?'ok':''}">${img(["etoile", "piece", "gemme", "potion", "coffre", "parchemin", "cristal", "aile", "emblemeor", "coupe", "gemme", "coupe"][j])}${t}</div>`).join('')}</div></div>`}
 
-function head(){const L=level(total()),r=ri(),grand=tab==='jour'||tab==='stats',nom=esc(S.nom).replace(/_/g,'_<wbr>');
+function head(){const L=level(total()),r=ri(),grand=tab==='jour'||tab==='stats',nom=esc(S.nom);
  const xp=`<div class="card id">${embleme(r)}<div><b>Niveau ${L.l}</b> · 🔥 ${serie()}<div class="bar"><i style="width:${L.x/L.n*100}%"></i></div><div class="mut">${L.x} / ${L.n} XP<br>🏃 ${count('run')}/4 · 💪 ${count('muscu')}/4</div></div></div>`;
- return grand?`<div class="hero" style="--fond:url(${A['in'+RANGS[r][0]]})"><div class="nom"><span class="couronne" aria-hidden="true">♛</span><b class="pseudo">${nom}</b><span class="filet"></span><span class="titre">${RANGS[r][3]} · rang ${RANGS[r][0]}</span><em>Progresse. Dépasse-toi.</em></div>${heros()}</div><div class="duo">${xp}${suivant()}</div>`
+ return grand?`<div class="hero" style="--fond:url(${A['in'+RANGS[r][0]]})"><div class="entete"><span class="couronne" aria-hidden="true">♛</span><b class="pseudo">${nom}</b><span class="filet"></span></div><div class="nom"><span class="titre">${RANGS[r][3]} · rang ${RANGS[r][0]}</span><em>Progresse. Dépasse-toi.</em></div>${heros()}</div><div class="duo">${xp}${suivant()}</div>`
  :`<div class="card id">${embleme(r)}<div><b class="pseudo" style="font-size:24px">${nom}</b><div class="bar"><i style="width:${L.x/L.n*100}%"></i></div><div class="mut">Niveau ${L.l} · ${L.x} / ${L.n} XP</div></div></div>`}
 function eveil(){const r=ri();if(S.vu===undefined||r<S.vu){S.vu=r;save();return}if(r>S.vu){S.vu=r;save();ouvrir('Éveil',`RANG ${RANGS[r][0]}`,`Félicitations, chasseur. Tu deviens ${RANGS[r][3]}.`,heros())}}
 function ouvrir(t,gros,texte,dessin){const u=document.getElementById('up');u.querySelector('h2').textContent=t;document.getElementById('upt').textContent=gros;document.getElementById('upp').textContent=texte;document.getElementById('upa').innerHTML=dessin;u.style.display='grid'}
@@ -217,8 +228,11 @@ function chemin(){const r=ri(),p=versSuivant(),a=PALIERS[r],b=PALIERS[r+1]||a,x=
  <span class="moi" style="left:${x}%;top:${y}%">◀ Toi</span></div><p class="mut" style="margin:8px 0 0;text-align:center">${RANGS[r+1]?Math.round(p*100)+' % vers le rang '+RANGS[r+1][0]:'Sommet atteint'}</p></div>`}
 function suivant(){const r=ri(),n=RANGS[r+1];return `<div class="card next">${embleme(n?r+1:r)}<span>${n?'Prochain rang':'Rang maximal'}</span><b>${n?n[0]:'S'}</b><small>${n?`niv. ${n[1]} · ${n[2]} j`:''}</small></div>`}
 const art=k=>({sport:'inB',plus:'inD'}[k]?`<div class="bandeau" style="background-image:url(${A[{sport:'inB',plus:'inD'}[k]]})"></div>`:'');
-function render(){
- if(!S){nav.hidden=true;app.innerHTML=`<div class="hero" style="--fond:url(${A.inE})"><div class="nom"><b class="pseudo">Ascen<wbr>sion</b><span class="filet"></span><span class="titre">Éveille le héros</span></div>${heros(0,0,6)}</div><div class="card"><h2>Système</h2><p>Tu as été choisi. Chaque effort réel te fait monter en niveau.</p><form id="start"><label for="nom">Ton pseudo</label><input id="nom" maxlength="20" required><button class="go">Commencer</button></form></div>`;return}
+/* le pseudo tient toujours sur une ligne : on réduit la taille au besoin */
+function ajuste(){document.querySelectorAll('.pseudo').forEach(e=>{e.style.fontSize=e.dataset.max||'';e.dataset.max??=e.style.fontSize;let t=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth&&t>10){t-=1;e.style.fontSize=t+'px'}})}
+addEventListener('resize',ajuste);document.fonts?.ready.then(ajuste);
+function render(){requestAnimationFrame(ajuste);
+ if(!S){nav.hidden=true;app.innerHTML=`<div class="hero" style="--fond:url(${A.inE})"><div class="entete"><b class="pseudo">Ascension</b><span class="filet"></span></div><div class="nom"><span class="titre">Éveille le héros</span></div>${heros(0,0,6)}</div><div class="card"><h2>Système</h2><p>Tu as été choisi. Chaque effort réel te fait monter en niveau.</p><form id="start"><label for="nom">Ton pseudo</label><input id="nom" maxlength="20" required><button class="go">Commencer</button></form></div>`;return}
  nav.hidden=false;const d=S.days[ago(0)]||{done:{},acts:[]},wd=new Date().getDay();cycle();eveil();let h=head()+art(tab);
  if(tab==='jour'){
   h+=chemin()+blocStats();
