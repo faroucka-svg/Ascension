@@ -232,9 +232,9 @@ details.ban>.corps>:first-child{margin-top:0}
 .hj.v2{background:linear-gradient(180deg,#170a52,#0b0630);border:1px solid #6a4cd8}
 .hj.v2 .art{inset:0 auto auto 30%;width:82%;height:auto;aspect-ratio:751/466;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%),linear-gradient(0deg,transparent,#000 32%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 34%),linear-gradient(0deg,transparent,#000 32%);mask-composite:intersect}
 .hj.v2::after{display:none}
-.hj.v2 .inf{width:64%;padding:8px 0 0 10px}
+.hj.v2 .inf{width:60%;padding:8px 0 0 10px}
 .hj.v2 .cour{width:50px}
-.hj.v2 .pseudo{font-size:28px;text-shadow:0 0 6px #12063f,0 2px 4px #12063f,0 0 14px #5a2cd8}
+.hj.v2 .pseudo{display:block;width:100%;white-space:nowrap;line-height:1.25;font-size:28px;text-shadow:0 0 6px #12063f,0 2px 4px #12063f,0 0 14px #5a2cd8}
 #app .hj.v2 .rang{position:static;display:flex;align-items:center;justify-content:center;width:auto;max-width:100%;margin:2px auto 4px;padding:0;border:0;background:none;box-shadow:none;clip-path:none;min-height:0}
 .hj.v2 .rang img{position:relative;z-index:1;width:62px;height:62px;object-fit:contain}
 .hj.v2 .rang span{margin-left:-16px;padding:5px 24px 5px 24px;font-size:17px;font-weight:800;color:#fff;white-space:nowrap;background:linear-gradient(#b99bff,#b99bff) top/100% 1px no-repeat,linear-gradient(#b99bff,#b99bff) bottom/100% 1px no-repeat,linear-gradient(90deg,#2a1680,#3a1d9c);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
@@ -243,6 +243,7 @@ details.ban>.corps>:first-child{margin-top:0}
 .hj.v2 .compteurs span+span{border-left:1px solid #6a4cd8}
 .hj.v2 .appel{margin:12px 8px 10px;padding:11px 8px;border:1px solid #9a7bff;border-radius:12px;background:linear-gradient(90deg,#24106e,#4a22c8,#24106e);font-size:14.5px}
 .hj.v2 .appel.fini{background:linear-gradient(90deg,#06452f,#0f8a66,#06452f);border-color:var(--ok)}
+.hj.v2 .pseudo span{display:inline-block;transform-origin:0 50%}
 .tuiles img{width:76px;height:62px;filter:drop-shadow(0 0 5px #7a4cff88)}
 </style>
 <style>
@@ -398,7 +399,7 @@ function inventaire(){const n=k=>all().filter(x=>x[k]).length,r=ri(),s=serie();c
 function heroJour(r,L,nom){const d=S.days[ago(0)]||{},act=actif(new Date())||S.force===ago(0),n=!d.run+!d.muscu;
  const appel=!act?(d.run||d.muscu?'Jour de repos : ta séance en plus est notée.':'Repos : le héros recharge ses forces.'):n===2?'Deux quêtes t’attendent. Debout !':n===1?'Plus qu’une quête. Ne lâche rien !':'Journée accomplie. Tu t’élèves !';
  return `<div class="hj v2"><img class="art" src="${A.heroJour}" alt=""><span class="eclats" aria-hidden="true">${'<i></i>'.repeat(9)}</span>
- <div class="inf"><img class="cour" src="${A.couronne}" alt=""><b class="pseudo">${nom}</b><button class="rang" data-tab="stats" aria-label="Rang ${RANGS[r][0]} : voir le profil"><img src="${A['pt'+RANGS[r][0]]}" alt=""><span>Rang <b>${RANGS[r][0]}</b></span></button><div class="mut">Niveau ${L.l} · ${L.x} / ${L.n} XP</div><div class="bar"><i style="width:${L.x/L.n*100}%"></i></div><div class="compteurs">${[['qFeu',serie(),'Série'],['qCourse',count('run')+'/4','Courses'],['qBras',count('muscu')+'/4','Renfos']].map(([i,v,t])=>`<span title="${t}"><img src="${A[i]}" alt="${t}">${v}</span>`).join('')}</div></div>
+ <div class="inf"><img class="cour" src="${A.couronne}" alt=""><b class="pseudo"><span>${nom}</span></b><button class="rang" data-tab="stats" aria-label="Rang ${RANGS[r][0]} : voir le profil"><img src="${A['pt'+RANGS[r][0]]}" alt=""><span>Rang <b>${RANGS[r][0]}</b></span></button><div class="mut">Niveau ${L.l} · ${L.x} / ${L.n} XP</div><div class="bar"><i style="width:${L.x/L.n*100}%"></i></div><div class="compteurs">${[['qFeu',serie(),'Série'],['qCourse',count('run')+'/4','Courses'],['qBras',count('muscu')+'/4','Renfos']].map(([i,v,t])=>`<span title="${t}"><img src="${A[i]}" alt="${t}">${v}</span>`).join('')}</div></div>
  <p class="appel ${act&&!n?'fini':''}">${appel}</p></div>`}
 function head(){const L=level(total()),r=ri(),grand=tab==='stats',nom=esc(S.nom);
  const xp=`<div class="card id"><button class="vers-profil" data-tab="stats" aria-label="Voir le profil">${embleme(r)}</button><div><b>Niveau ${L.l}</b><div class="bar"><i style="width:${L.x/L.n*100}%"></i></div><div class="mut">${L.x} / ${L.n} XP</div><div class="compteurs">${[['qFeu',serie(),'Série'],['qCourse',count('run')+'/4','Courses'],['qBras',count('muscu')+'/4','Renfos']].map(([i,v,t])=>`<span title="${t}"><img src="${A[i]}" alt="${t}">${v}</span>`).join('')}</div></div></div>`;
@@ -817,6 +818,16 @@ const bipAppli=bip;bip=(...x)=>{if(!combatOuvert())bipAppli(...x)};
 document.addEventListener('click',e=>{if(e.target.closest('[data-son]'))setTimeout(()=>{if(S.muet)taire(true)},0)});
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script>
+/* pseudo : toujours sur une ligne, sans jamais déborder sur le héros */
+(()=>{const ajuster=b=>{const t=b.firstElementChild,l=b.clientWidth;if(!t||!l)return;b.style.fontSize='';t.style.transform='';
+ let w=t.offsetWidth;if(w<=l)return;b.style.fontSize=Math.max(15,Math.floor(parseFloat(getComputedStyle(b).fontSize)*l/w*2)/2)+'px';
+ w=t.offsetWidth;if(w>l)t.style.transform=`scaleX(${l/w})`};
+ const tous=()=>document.querySelectorAll('.hj.v2 .pseudo').forEach(ajuster),vus=new WeakSet,taille=new ResizeObserver(es=>es.forEach(e=>ajuster(e.target)));
+ const guetter=()=>document.querySelectorAll('.hj.v2 .pseudo').forEach(b=>{if(!vus.has(b)){vus.add(b);taille.observe(b);ajuster(b)}});
+ new MutationObserver(guetter).observe(document.body,{childList:true,subtree:true});guetter();
+ document.fonts?.ready.then(tous);document.fonts?.addEventListener('loadingdone',tous)})();
 </script>
 </body>
 </html>
