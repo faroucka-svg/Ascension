@@ -1791,6 +1791,15 @@ raidVue=function(){raidSansDecor();const v=document.getElementById('raid'),r=S.d
 /* le sablier dessiné remplace l'emoji du chrono */
 function sansSablier(){const e=document.getElementById('rt');if(e&&e.textContent.startsWith('⏳'))e.textContent=e.textContent.replace(/^⏳\s*/,'')}
 new MutationObserver(sansSablier).observe(document.getElementById('raid'),{childList:true,subtree:true,characterData:true});
+/* aucun rectangle bleu au toucher, dans toute l'appli ; un léger éclat confirme l'appui */
+document.head.insertAdjacentHTML('beforeend',`<style>
+html,body,body *{-webkit-tap-highlight-color:transparent}
+button,summary{-webkit-user-select:none;user-select:none}
+button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
+button:not(:disabled):active,summary:active{filter:brightness(1.3)}
+#raid.epique .card button.go:not(:disabled):active{filter:hue-rotate(var(--h)) brightness(1.4)}
+#accueil .ac-entrer:active{filter:none}
+</style>`);
 if(mains()&&document.querySelector('#accueil .ac-page'))setTimeout(franchir,2500);
 /* accueil : l'image (tous les rangs) remplit tout l'écran d'un téléphone ; on rogne surtout le bas, sinon léger étirement */
 document.head.insertAdjacentHTML('beforeend',`<style>
